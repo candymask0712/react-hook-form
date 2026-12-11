@@ -713,6 +713,33 @@ describe('unregister _valuesSubscriberCount guard', () => {
     expect(emits.every((p: any) => !('values' in p))).toBe(true);
   });
 
+  it('sends values and form state in one notification', () => {
+    const { result } = renderHook(() =>
+      useForm({ defaultValues: { a: 'a', b: 'b' } }),
+    );
+
+    result.current.register('a');
+    result.current.register('b');
+
+    const unsubscribe = result.current.subscribe({
+      formState: { values: true },
+      callback: () => {},
+    });
+
+    const control = result.current.control as any;
+    const nextSpy = jest.spyOn(control._subjects.state, 'next');
+
+    act(() => {
+      result.current.unregister('a');
+    });
+
+    unsubscribe();
+
+    expect(nextSpy.mock.calls.map(([p]) => p)).toEqual([
+      expect.objectContaining({ values: { b: 'b' } }),
+    ]);
+  });
+
   it('omits values broadcasts while _removeUnmounted drains many fields', () => {
     const names = Array.from({ length: 50 }, (_, i) => `f${i}`);
 
