@@ -813,9 +813,8 @@ export function createFormControl<
   const executeSchemaAndUpdateState = async (names?: InternalFieldName[]) => {
     const resetCallId = _resetCallId;
     const registerCallId = _registerCallId;
-    const registeredNames = names
-      ? names.filter((name) => get(_fields, name))
-      : [];
+    const registeredNames =
+      names && new Set(names.filter((name) => get(_fields, name)));
     const { errors } = await _runSchema(names);
 
     if (resetCallId !== _resetCallId) {
@@ -828,9 +827,10 @@ export function createFormControl<
 
     if (names) {
       for (const name of names) {
+        const field = get(_fields, name);
         if (
-          registeredNames.includes(name) &&
-          (!get(_fields, name) || _isStale(name, registerCallId))
+          registeredNames?.has(name) &&
+          (!field || _isStale(name, registerCallId))
         ) {
           unset(errors, name);
           continue;
@@ -842,7 +842,6 @@ export function createFormControl<
           _names.array.has(name) &&
           isObject(error) &&
           !Object.keys(error).some((key) => !Number.isNaN(Number(key)));
-        const field = get(_fields, name);
         const hasNestedFields =
           isObject(field) && Object.keys(field).some((key) => key !== '_f');
 
