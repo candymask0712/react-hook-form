@@ -224,6 +224,10 @@ export function useWatch<TFieldValues extends FieldValues>(
       );
     }
 
+    if (disabled) {
+      return;
+    }
+
     const unsubscribe = control._subscribe({
       name,
       formState: {
@@ -237,7 +241,7 @@ export function useWatch<TFieldValues extends FieldValues>(
 
     return () => {
       unsubscribe();
-      snapshot(!disabled, () =>
+      snapshot(true, () =>
         _compute.current
           ? _computeFormValues.current
           : _getCurrentOutput.current(),
