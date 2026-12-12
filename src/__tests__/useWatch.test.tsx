@@ -2463,6 +2463,18 @@ describe('useWatch', () => {
       },
     );
 
+    it('should compute the initial watched value once on mount', () => {
+      const compute = jest.fn((value: string) => value.length);
+      const { result } = renderHook(() => {
+        const { control } = useForm({ defaultValues: { test: 'value' } });
+
+        return useWatch({ control, name: 'test', compute });
+      });
+
+      expect(result.current).toBe(5);
+      expect(compute).toHaveBeenCalledTimes(1);
+    });
+
     it('should not call compute when unmounting a watcher', () => {
       const compute = jest.fn((value: string) => value.length);
       const { unmount } = renderHook(() => {

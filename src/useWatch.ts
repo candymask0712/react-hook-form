@@ -196,8 +196,9 @@ export function useWatch<TFieldValues extends FieldValues>(
     [control._formValues, control._names, disabled, name],
   );
 
-  const { resyncIfNeeded, snapshot } =
-    useResyncOnReconnect<unknown>(getInitialOutput);
+  const { resyncIfNeeded, snapshot } = useResyncOnReconnect<unknown>(
+    () => value,
+  );
 
   const _refreshValue = React.useRef(refreshValue);
   _refreshValue.current = refreshValue;
