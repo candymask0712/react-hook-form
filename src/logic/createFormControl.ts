@@ -2413,9 +2413,10 @@ export function createFormControl<
   ) => {
     _resetCallId++;
     const updatedValues = formValues ? cloneObject(formValues) : _defaultValues;
-    const cloneUpdatedValues = cloneObject(updatedValues);
+    const values = keepStateOptions.keepValues
+      ? updatedValues
+      : cloneObject(updatedValues);
     const isEmptyResetValues = isEmptyObject(formValues);
-    const values = cloneUpdatedValues;
     const fieldRefs = _fields;
     const fieldArrayNames = _names.array;
 
