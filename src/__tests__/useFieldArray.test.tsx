@@ -1454,7 +1454,7 @@ describe('useFieldArray', () => {
       expect(fieldsTemp).toEqual([
         { id: '0', value: 'default' },
         {
-          id: '2',
+          id: '1',
           value: 'test',
         },
       ]);
@@ -1465,7 +1465,7 @@ describe('useFieldArray', () => {
       expect(fieldsTemp).toEqual([
         { id: '0', value: 'default' },
         {
-          id: '2',
+          id: '1',
           value: 'test',
         },
       ]);
@@ -2100,7 +2100,7 @@ describe('useFieldArray', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'reset' }));
 
-      expect(fieldsTemp).toEqual([{ id: '5', value: 'default' }]);
+      expect(fieldsTemp).toEqual([{ id: '2', value: 'default' }]);
     });
 
     it('only notify a useWatch subscriber once when reset is called', () => {
@@ -2173,7 +2173,7 @@ describe('useFieldArray', () => {
         result.current.reset();
       });
 
-      expect(result.current.fields).toEqual([{ id: '5', value: 'default' }]);
+      expect(result.current.fields).toEqual([{ id: '2', value: 'default' }]);
 
       act(() => {
         result.current.reset({
@@ -2181,7 +2181,7 @@ describe('useFieldArray', () => {
         });
       });
 
-      expect(result.current.fields).toEqual([{ id: '7', value: 'data' }]);
+      expect(result.current.fields).toEqual([{ id: '3', value: 'data' }]);
     });
 
     it('reset with async', async () => {
