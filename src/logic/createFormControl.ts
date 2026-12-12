@@ -1158,12 +1158,19 @@ export function createFormControl<
           );
         } else if (fieldReference.refs) {
           if (isCheckBoxInput(fieldReference.ref)) {
+            // Small checkbox groups are faster without allocating a Set.
+            const selected =
+              fieldReference.refs.length > 40 && Array.isArray(fieldValue)
+                ? new Set(fieldValue)
+                : undefined;
             fieldReference.refs.forEach((checkboxRef) => {
               if (!checkboxRef.defaultChecked || !checkboxRef.disabled) {
                 if (Array.isArray(fieldValue)) {
                   checkboxRef.checked =
                     !isUndefined(checkboxRef.value) &&
-                    fieldValue.includes(checkboxRef.value);
+                    (selected
+                      ? selected.has(checkboxRef.value)
+                      : fieldValue.includes(checkboxRef.value));
                 } else {
                   checkboxRef.checked =
                     fieldValue === checkboxRef.value || !!fieldValue;
