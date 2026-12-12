@@ -148,6 +148,19 @@ export const DEFAULT_FORM_STATE = {
   validatingFields: {},
 };
 
+function hasRequestedAncestor(name: string, requested: ReadonlySet<string>) {
+  for (
+    let dot = name.indexOf('.');
+    dot !== -1;
+    dot = name.indexOf('.', dot + 1)
+  ) {
+    if (requested.has(name.slice(0, dot))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function createFormControl<
   TFieldValues extends FieldValues = FieldValues,
   TContext = any,
@@ -2023,15 +2036,19 @@ export function createFormControl<
   };
 
   const unregister: UseFormUnregister<TFieldValues> = (name, options = {}) => {
-    const requestedNames = name
-      ? (convertToArrayPayload(name) as InternalFieldName[])
-      : [..._names.mount];
-    const fieldNames = new Set(requestedNames);
-    if (name) {
+    const requestedNames = typeof name === 'string' ? [name] : (name ?? []);
+    const fieldNames = new Set(name ? requestedNames : _names.mount);
+
+    if (name && requestedNames.length) {
+      const prefix =
+        requestedNames.length === 1 ? `${requestedNames[0]}.` : undefined;
+
       for (const fieldName of _names.mount) {
-        if (
-          requestedNames.some((parent) => fieldName.startsWith(`${parent}.`))
-        ) {
+        const isDescendant = prefix
+          ? fieldName.startsWith(prefix)
+          : hasRequestedAncestor(fieldName, fieldNames);
+
+        if (isDescendant) {
           fieldNames.add(fieldName);
         }
       }
