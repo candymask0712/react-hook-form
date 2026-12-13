@@ -3056,6 +3056,58 @@ describe('formState', () => {
     }
   });
 
+  it.each([
+    ['resolver', 'trigger'],
+    ['resolver', 'change'],
+    ['resolver', 'submit'],
+    ['validate', 'trigger'],
+    ['validate', 'change'],
+    ['validate', 'submit'],
+  ] as const)(
+    'should settle isValidating when the %s rejects on %s',
+    async (source, action) => {
+      const expectedError = new Error('network');
+      const reject = async () => {
+        throw expectedError;
+      };
+      const form = createFormControl<{ test: string }>({
+        mode: 'onChange',
+        resolver: source === 'resolver' ? reject : undefined,
+      });
+      const { onChange } = form.register(
+        'test',
+        source === 'validate' ? { validate: reject } : {},
+      );
+      const callback = jest.fn();
+      const unsubscribe = form.subscribe({
+        formState: { validatingFields: true, isValidating: true },
+        callback,
+      });
+
+      try {
+        await expect(
+          action === 'trigger'
+            ? form.trigger('test')
+            : action === 'change'
+              ? onChange({
+                  target: { name: 'test', value: 'a' },
+                  type: 'change',
+                })
+              : form.handleSubmit(noop)(),
+        ).rejects.toBe(expectedError);
+
+        expect(callback).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            validatingFields: {},
+            isValidating: false,
+          }),
+        );
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+
   type FormValues = { test: string; other: string; rows: { value: string }[] };
   type Form = UseFormReturn<FormValues> & { remove: (index: number) => void };
 

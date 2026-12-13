@@ -29,6 +29,7 @@ import type {
   FromSubscribe,
   GetIsDirty,
   GetValuesConfig,
+  InternalFieldErrors,
   InternalFieldName,
   Names,
   Path,
@@ -799,16 +800,21 @@ export function createFormControl<
     onlyCheckValid?: boolean,
   ) => {
     _updateIsValidating(name, true);
-    return await _options.resolver!(
-      _formValues,
-      _options.context,
-      getResolverOptions(
-        name || _names.mount,
-        _fields,
-        _options.criteriaMode,
-        _options.shouldUseNativeValidation && !onlyCheckValid,
-      ),
-    );
+    try {
+      return await _options.resolver!(
+        _formValues,
+        _options.context,
+        getResolverOptions(
+          name || _names.mount,
+          _fields,
+          _options.criteriaMode,
+          _options.shouldUseNativeValidation && !onlyCheckValid,
+        ),
+      );
+    } catch (error) {
+      _updateIsValidating(name);
+      throw error;
+    }
   };
 
   const executeSchemaAndUpdateState = async (names?: InternalFieldName[]) => {
@@ -1005,14 +1011,20 @@ export function createFormControl<
           }
 
           const fieldInvalidationId = _fieldInvalidationId;
-          const fieldError = await validateField(
-            field as Field,
-            _names.disabled,
-            _formValues,
-            shouldDisplayAllAssociatedErrors,
-            _options.shouldUseNativeValidation && !onlyCheckValid,
-            isFieldArrayRoot,
-          );
+          let fieldError: InternalFieldErrors;
+          try {
+            fieldError = await validateField(
+              field as Field,
+              _names.disabled,
+              _formValues,
+              shouldDisplayAllAssociatedErrors,
+              _options.shouldUseNativeValidation && !onlyCheckValid,
+              isFieldArrayRoot,
+            );
+          } catch (error) {
+            _updateIsValidating([_f.name]);
+            throw error;
+          }
 
           if (resetCallId !== _resetCallId) {
             return context.valid;
@@ -1608,15 +1620,20 @@ export function createFormControl<
         const resetCallId = _resetCallId;
         const setValidCallId = ++_setValidCallId;
         _updateIsValidating([name], true);
-        error = (
-          await validateField(
-            field,
-            _names.disabled,
-            _formValues,
-            shouldDisplayAllAssociatedErrors,
-            _options.shouldUseNativeValidation,
-          )
-        )[name];
+        try {
+          error = (
+            await validateField(
+              field,
+              _names.disabled,
+              _formValues,
+              shouldDisplayAllAssociatedErrors,
+              _options.shouldUseNativeValidation,
+            )
+          )[name];
+        } catch (validationError) {
+          _updateIsValidating([name]);
+          throw validationError;
+        }
 
         if (resetCallId !== _resetCallId) {
           return;
